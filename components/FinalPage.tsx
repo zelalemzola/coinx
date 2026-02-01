@@ -151,7 +151,7 @@ export default function FinalPage({ onNext }: { onNext: () => void }) {
         {/* Phone mockup */}
         <div className="relative mb-8">
           <Image
-            src="/what-you-get-with-Coinin.png"
+            src="/what-you-get-with-coinin.png"
             alt="CoinX app interface"
             width={300}
             height={400}
