@@ -1,8 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { setReportDraft } from "@/lib/report-utils";
 
 export default function FinalPage({ onNext }: { onNext: () => void }) {
+  const router = useRouter();
   const [selectedPlan, setSelectedPlan] = useState("pro");
   const [expandedFaq, setExpandedFaq] = useState<number | null>(null);
 
@@ -14,6 +17,7 @@ export default function FinalPage({ onNext }: { onNext: () => void }) {
       price: "$4.99",
       perDay: "1.33",
       popular: false,
+      amount: 4.99,
     },
     {
       id: "pro",
@@ -22,6 +26,7 @@ export default function FinalPage({ onNext }: { onNext: () => void }) {
       price: "$10.99",
       perDay: "0.36",
       popular: true,
+      amount: 10.99,
     },
     {
       id: "annual",
@@ -30,8 +35,23 @@ export default function FinalPage({ onNext }: { onNext: () => void }) {
       price: "$99.99",
       perDay: "0.27",
       popular: false,
+      amount: 99.99,
     },
   ];
+
+  const handleTryTrial = () => {
+    const plan = plans.find((p) => p.id === selectedPlan);
+    if (plan) {
+      setReportDraft({ plan: plan.id, planAmount: plan.amount });
+      const params = new URLSearchParams({
+        plan: plan.name,
+        amount: String(plan.amount),
+      });
+      router.push(`/payment?${params.toString()}`);
+      return;
+    }
+    onNext();
+  };
 
   const faqs = [
     "Why do I need the CoinX app?",
@@ -115,7 +135,10 @@ export default function FinalPage({ onNext }: { onNext: () => void }) {
           ))}
         </div>
 
-        <Button className="bg-orange-500 hover:bg-orange-600 text-white px-12 py-3 rounded-full text-lg font-semibold mt-8 w-full max-w-md">
+        <Button
+          onClick={handleTryTrial}
+          className="bg-orange-500 hover:bg-orange-600 text-white px-12 py-3 rounded-full text-lg font-semibold mt-8 w-full max-w-md"
+        >
           TRY 7-DAY TRIAL
         </Button>
       </div>
@@ -143,7 +166,7 @@ export default function FinalPage({ onNext }: { onNext: () => void }) {
             <div className="text-sm opacity-75">Users & Collectors</div>
           </div>
           <div className="text-center">
-            <div className="text-orange-400 text-2xl font-bold">5 000+</div>
+            <div className="text-orange-400 text-2xl font-bold">5000+</div>
             <div className="text-sm opacity-75">Five-star Ratings</div>
           </div>
         </div>

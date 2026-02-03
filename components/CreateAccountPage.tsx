@@ -1,8 +1,20 @@
+"use client";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Image from "next/image";
+import { useState } from "react";
+import { setReportDraft } from "@/lib/report-utils";
 
 export default function CreateAccountPage({ onNext }: { onNext: () => void }) {
+  const [email, setEmail] = useState("");
+
+  const handleSubmit = () => {
+    const trimmed = email.trim();
+    if (trimmed) setReportDraft({ email: trimmed });
+    onNext();
+  };
+
   return (
     <div className="min-h-screen bg-gray-900 flex flex-col items-center justify-center text-white relative">
       {/* Background with phone mockup */}
@@ -38,13 +50,15 @@ export default function CreateAccountPage({ onNext }: { onNext: () => void }) {
           <Input
             type="email"
             placeholder="mail@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             className="w-full bg-white text-gray-900 placeholder-gray-500 border-0 rounded-full py-3 px-6 text-center"
           />
         </div>
 
         {/* Create account button */}
         <Button
-          onClick={onNext}
+          onClick={handleSubmit}
           className="bg-orange-500 hover:bg-orange-600 text-white px-12 py-3 rounded-full text-lg font-semibold w-full mb-4"
         >
           Create account
