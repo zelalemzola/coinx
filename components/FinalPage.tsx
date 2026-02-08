@@ -1,11 +1,17 @@
-import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { Elements } from "@stripe/react-stripe-js";
+import { loadStripe } from "@stripe/stripe-js";
 import { setReportDraft } from "@/lib/report-utils";
+import convertToSubcurrency from "@/lib/convertToSubcurrency";
+import CheckoutPage from "@/components/payment/CheckoutPage";
+import { Shield } from "lucide-react";
+
+const stripePromise = loadStripe(
+  process.env.NEXT_PUBLIC_STRIPE_PUBLIC_KEY!,
+);
 
 export default function FinalPage({ onNext }: { onNext: () => void }) {
-  const router = useRouter();
   const [selectedPlan, setSelectedPlan] = useState("pro");
   const [expandedFaq, setExpandedFaq] = useState<number | null>(null);
 
@@ -39,19 +45,12 @@ export default function FinalPage({ onNext }: { onNext: () => void }) {
     },
   ];
 
-  const handleTryTrial = () => {
+  const selectedPlanObj = plans.find((p) => p.id === selectedPlan)!;
+
+  useEffect(() => {
     const plan = plans.find((p) => p.id === selectedPlan);
-    if (plan) {
-      setReportDraft({ plan: plan.id, planAmount: plan.amount });
-      const params = new URLSearchParams({
-        plan: plan.name,
-        amount: String(plan.amount),
-      });
-      router.push(`/payment?${params.toString()}`);
-      return;
-    }
-    onNext();
-  };
+    if (plan) setReportDraft({ plan: plan.id, planAmount: plan.amount });
+  }, [selectedPlan]);
 
   const faqs = [
     "Why do I need the CoinX app?",
@@ -135,12 +134,29 @@ export default function FinalPage({ onNext }: { onNext: () => void }) {
           ))}
         </div>
 
-        <Button
-          onClick={handleTryTrial}
-          className="bg-orange-500 hover:bg-orange-600 text-white px-12 py-3 rounded-full text-lg font-semibold mt-8 w-full max-w-md"
-        >
-          TRY 7-DAY TRIAL
-        </Button>
+        {/* Inline payment form – updates when plan selection changes */}
+        <div className="mt-8 max-w-md mx-auto">
+          <div className="flex items-center gap-2 rounded-full bg-orange-500/20 border border-orange-400/30 px-3 py-1.5 text-sm font-medium text-orange-400 w-fit mx-auto mb-4">
+            <Shield className="h-3.5 w-3.5" />
+            Secure checkout
+          </div>
+          <p className="text-gray-400 text-center text-sm mb-4">
+            {selectedPlanObj.name} — ${selectedPlanObj.amount.toFixed(2)} one-time
+          </p>
+          <div className="rounded-2xl border border-gray-600 bg-gray-800 p-6 shadow-lg">
+            <Elements
+              key={selectedPlan}
+              stripe={stripePromise}
+              options={{
+                mode: "payment",
+                amount: convertToSubcurrency(selectedPlanObj.amount),
+                currency: "usd",
+              }}
+            >
+              <CheckoutPage amount={selectedPlanObj.amount} plan={selectedPlanObj.name} />
+            </Elements>
+          </div>
+        </div>
       </div>
 
       {/* What you get section */}
@@ -289,63 +305,7 @@ export default function FinalPage({ onNext }: { onNext: () => void }) {
         </div>
 
         {/* Unlock Premium */}
-        <div className="text-center mt-12">
-          <h2 className="text-orange-400 text-xl font-bold mb-6">
-            Unlock Premium NOW!
-          </h2>
 
-          {/* Pricing Plans Repeat */}
-          <div className="space-y-4 max-w-md mx-auto">
-            {plans.map((plan) => (
-              <div
-                key={`bottom-${plan.id}`}
-                onClick={() => setSelectedPlan(plan.id)}
-                className={`relative p-4 rounded-2xl border-2 cursor-pointer transition-all ${
-                  selectedPlan === plan.id
-                    ? plan.popular
-                      ? "bg-orange-500 border-orange-400"
-                      : "bg-gray-700 border-gray-500"
-                    : "bg-gray-800 border-gray-600 hover:border-gray-500"
-                }`}
-              >
-                {plan.popular && (
-                  <div className="absolute -top-2 left-1/2 transform -translate-x-1/2 bg-orange-600 text-white text-xs px-3 py-1 rounded-full">
-                    ⭐ MOST POPULAR
-                  </div>
-                )}
-
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={`w-4 h-4 rounded-full border-2 ${
-                        selectedPlan === plan.id
-                          ? "bg-white border-white"
-                          : "border-gray-400"
-                      }`}
-                    >
-                      {selectedPlan === plan.id && (
-                        <div className="w-full h-full rounded-full bg-orange-500"></div>
-                      )}
-                    </div>
-                    <div className="text-left">
-                      <div className="font-semibold">{plan.name}</div>
-                      <div className="text-sm opacity-75">
-                        <span className="line-through">
-                          {plan.originalPrice}
-                        </span>{" "}
-                        {plan.price}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-2xl font-bold">{plan.perDay}</div>
-                    <div className="text-sm opacity-75">per day</div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
 
       {/* Coin Facts Section */}
